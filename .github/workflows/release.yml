@@ -16,3 +16,4 @@ jobs:
         with:
           github-token: ${{ secrets.GRAVITY_UI_BOT_GITHUB_TOKEN }}
           node-version: 24
+          cache: false
