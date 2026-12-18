@@ -1,5 +1,12 @@
 # Changelog
 
+## [13.16.3](https://github.com/gravity-ui/websql-autocomplete/compare/v13.16.2...v13.16.3) (2026-12-18)
+
+
+### Bug Fixes
+
+* configure trusted publishing ([#329](https://github.com/gravity-ui/websql-autocomplete/issues/329)) ([0de3f94](https://github.com/gravity-ui/websql-autocomplete/commit/0de3f94aae1af5ee504a1321d644e7f1530ba3b1))
+
 ## [13.16.2](https://github.com/gravity-ui/websql-autocomplete/compare/v13.16.1...v13.16.2) (2026-11-18)
 
 
