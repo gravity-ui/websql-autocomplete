@@ -1,5 +1,5 @@
 import {parseClickHouseQueryWithCursor, parseClickHouseQueryWithoutCursor} from '../../index.js';
-import {KeywordSuggestion} from '../../../../shared/index.js';
+import {KeywordSuggestion, TableOrViewSuggestion} from '../../../../shared/index.js';
 
 test('should not report errors', () => {
     const autocompleteResult = parseClickHouseQueryWithoutCursor(
@@ -87,6 +87,30 @@ test('should suggest properly after ON', () => {
 
     const keywordsSuggestion: KeywordSuggestion[] = [{value: 'CLUSTER'}];
     expect(autocompleteResult.suggestKeywords).toEqual(keywordsSuggestion);
+});
+
+test.each([
+    'CREATE POLICY test_policy ON |',
+    'CREATE POLICY test_policy ON test_database.|',
+    'CREATE ROW POLICY test_policy ON test_database.test_|',
+    'CREATE ROW POLICY test_policy ON CLUSTER test_cluster ON test_database.|',
+    'CREATE ROW POLICY test_policy ON |',
+    'CREATE ROW POLICY test_policy ON CLUSTER test_cluster ON |',
+    'CREATE ROW POLICY test_policy ON test_table, test_policy_2 ON |',
+])('should suggest tables in %s', (query) => {
+    const result = parseClickHouseQueryWithCursor(query);
+
+    expect(result.suggestViewsOrTables).toBe(TableOrViewSuggestion.TABLES);
+});
+
+test.each([
+    'CREATE ROW POLICY test_policy ON CLUSTER |',
+    'CREATE ROW POLICY test_policy ON test_database.test_table |',
+    'CREATE ROW POLICY test_policy ON test_table USING test_column IN (SELECT |)',
+])('should not suggest tables in %s', (query) => {
+    const result = parseClickHouseQueryWithCursor(query);
+
+    expect(result.suggestViewsOrTables).toBeUndefined();
 });
 
 test('should suggest properly after table identifier', () => {

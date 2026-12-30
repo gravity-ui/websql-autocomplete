@@ -209,6 +209,28 @@ function processVisitedRules(
     let suggestEngines;
 
     for (const [ruleId, rule] of rules) {
+        if (
+            ruleId === ClickHouseParser.RULE_tableIdentifier &&
+            rule.ruleList.includes(ClickHouseParser.RULE_createPolicyExpression)
+        ) {
+            let previousIndex = cursorTokenIndex - 1;
+            while (
+                previousIndex >= rule.startTokenIndex &&
+                tokenStream.get(previousIndex).type === ClickHouseParser.WHITESPACE
+            ) {
+                previousIndex--;
+            }
+
+            if (
+                isStartingToWriteRule(cursorTokenIndex, rule) ||
+                (previousIndex > rule.startTokenIndex &&
+                    tokenStream.get(previousIndex).type === ClickHouseParser.DOT)
+            ) {
+                suggestViewsOrTables = TableOrViewSuggestion.TABLES;
+            }
+            continue;
+        }
+
         if (!isStartingToWriteRule(cursorTokenIndex, rule)) {
             continue;
         }
