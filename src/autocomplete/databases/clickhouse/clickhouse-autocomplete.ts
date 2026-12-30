@@ -1,4 +1,4 @@
-import {ParseTree, ParserRuleContext, TokenStream} from 'antlr4ng';
+import {ParseTree, ParserRuleContext, Token, TokenStream} from 'antlr4ng';
 import * as c3 from 'antlr4-c3';
 
 import {ColumnAliasSymbol, TableSymbol} from '../../shared/symbol-table.js';
@@ -195,6 +195,47 @@ class ClickHouseSymbolTableVisitor
     };
 }
 
+function getPreviousDescribeToken(tokenStream: TokenStream, tokenIndex: number): Token | undefined {
+    for (let index = tokenIndex - 1; index >= 0; index--) {
+        const token = tokenStream.get(index);
+        if (token.type !== ClickHouseParser.WHITESPACE) {
+            return token;
+        }
+    }
+
+    return undefined;
+}
+
+function isDescribingTable(
+    rules: c3.CandidatesCollection['rules'],
+    tokenStream: TokenStream,
+    cursorTokenIndex: number,
+): boolean {
+    const tableIdentifier = rules.get(ClickHouseParser.RULE_tableIdentifier);
+    if (
+        tableIdentifier?.ruleList[tableIdentifier.ruleList.length - 2] !==
+        ClickHouseParser.RULE_describeStatement
+    ) {
+        return false;
+    }
+
+    const previousToken = getPreviousDescribeToken(tokenStream, cursorTokenIndex);
+    if (previousToken?.type === ClickHouseParser.DOT) {
+        return true;
+    }
+
+    if (previousToken?.type !== ClickHouseParser.TABLE) {
+        return false;
+    }
+
+    // the parser may treat [TABLE] as the target identifier after [DESCRIBE]
+    const describeToken = getPreviousDescribeToken(tokenStream, previousToken.tokenIndex);
+    return (
+        describeToken?.type === ClickHouseParser.DESCRIBE ||
+        describeToken?.type === ClickHouseParser.DESC
+    );
+}
+
 function processVisitedRules(
     rules: c3.CandidatesCollection['rules'],
     cursorTokenIndex: number,
@@ -326,6 +367,9 @@ function enrichAutocompleteResult(
     const result: ClickHouseAutocompleteResult = {
         ...baseResult,
         ...suggestionsFromRules,
+        suggestViewsOrTables: isDescribingTable(rules, tokenStream, cursorTokenIndex)
+            ? TableOrViewSuggestion.ALL
+            : suggestionsFromRules.suggestViewsOrTables,
         suggestTemplates,
     };
     const contextSuggestionsNeeded = shouldSuggestColumns || shouldSuggestColumnAliases;
